@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Discipline Tracker</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="lock-screen" id="lockScreen" hidden>
+  <form class="card lock-box" id="lockForm" autocomplete="off">
+    <div class="seg" role="tablist" aria-label="Authentication mode" style="margin-top:0">
+      <button type="button" id="tabSignIn" role="tab" aria-pressed="false">Sign in</button>
+      <button type="button" id="tabSignUp" role="tab" aria-pressed="true">Create login</button>
+    </div>
+    <p class="eyebrow" id="lockEyebrow">Discipline Tracker</p>
+    <h2 id="lockTitle">Create your login</h2>
+    <p class="sub" id="lockSub" style="margin:0;color:var(--muted);font-size:13px">Enter your secret key to open your Discipline Tracker.</p>
+    <p class="sub" id="lockHint" style="margin:0;color:var(--muted);font-size:12px" hidden></p>
+    <div class="field-row" id="setupNameRow" hidden>
+      <label for="setupNameInput">Your name</label>
+      <input id="setupNameInput" type="text" maxlength="40" placeholder="e.g. Jatin">
+    </div>
+    <div class="field-row">
+      <label for="unlockInput" id="unlockLabel">Secret key</label>
+      <div class="pw-wrap">
+        <input id="unlockInput" type="password" placeholder="Enter your secret key" required>
+        <button class="eye-btn" type="button" data-eye="unlockInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="field-row" id="setupConfirmRow" hidden>
+      <label for="confirmKeyInput">Confirm secret key</label>
+      <div class="pw-wrap">
+        <input id="confirmKeyInput" type="password" placeholder="Re-enter secret key">
+        <button class="eye-btn" type="button" data-eye="confirmKeyInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <div class="field-row" id="setupHintRow" hidden>
+      <label for="setupHintInput">Hint</label>
+      <input id="setupHintInput" type="text" maxlength="80" placeholder="e.g. Birth year + initials">
+    </div>
+    <p class="err-msg" id="lockErr" hidden></p>
+    <div class="actions">
+      <button class="back btn-accent" id="lockSubmitBtn" type="submit" style="flex:1;padding:8px 12px">Login &amp; unlock</button>
+    </div>
+  </form>
+</div>
+
+<div class="modal-backdrop" id="secModal" hidden>
+  <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="secModalTitle">
+    <div class="modal-head">
+      <h2 id="secModalTitle">Secret key &amp; backup</h2>
+      <button class="back" type="button" id="closeSecModal">Close</button>
+    </div>
+    <p class="sub" id="secStatusText" style="margin:0;color:var(--muted);font-size:13px"></p>
+    <form id="secForm" class="wk" autocomplete="off">
+      <div class="field-row" id="curKeyRow" hidden>
+        <label for="curKeyInput">Current secret key</label>
+        <input id="curKeyInput" type="password" placeholder="Current secret key">
+      </div>
+      <div class="field-row">
+        <label for="newKeyInput">New secret key</label>
+        <div class="pw-wrap">
+          <input id="newKeyInput" type="password" placeholder="At least 4 characters">
+          <button class="eye-btn" type="button" data-eye="newKeyInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label for="keyHintInput">Optional hint (shown on lock screen)</label>
+        <input id="keyHintInput" type="text" maxlength="80" placeholder="e.g. Birth year + initials">
+      </div>
+      <p class="err-msg" id="secErr" hidden></p>
+      <div class="actions">
+        <button class="back btn-accent" type="submit" id="saveKeyBtn">Save secret key</button>
+        <button class="back btn-danger" type="button" id="removeKeyBtn" hidden>Remove key</button>
+      </div>
+    </form>
+    <div class="divider"></div>
+    <div class="field-row">
+      <label>Local data backup (JSON)</label>
+      <div class="actions">
+        <button class="back" type="button" id="exportBtn">Export backup</button>
+        <button class="back" type="button" id="importBtn">Import backup</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+      <p class="sub" id="backupMsg" style="margin:4px 0 0;color:var(--muted);font-size:12px" hidden></p>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="tasksModal" hidden>
+  <div class="card modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="tasksModalTitle">
+    <div class="modal-head">
+      <h2 id="tasksModalTitle">Edit tasks &amp; schedule</h2>
+      <button class="back" type="button" id="closeTasksModal">Close</button>
+    </div>
+    <p class="sub" style="margin:0;color:var(--muted);font-size:13px">Customize your daily time blocks, purposes, and checklist tasks. Changes apply immediately.</p>
+    <div id="tasksEditorBody" class="task-editor-list"></div>
+    <div class="actions" style="justify-content:space-between">
+      <div class="actions">
+        <button class="back" type="button" id="addBlockBtn">+ Add block</button>
+        <button class="back btn-danger" type="button" id="resetBlocksBtn">Reset to default</button>
+      </div>
+      <button class="back btn-accent" type="button" id="saveTasksBtn">Save changes</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap" id="appWrap">
+  <header class="top">
+    <div class="title-row">
+      <div>
+        <p class="eyebrow" id="dateLine">Today</p>
+        <h1>Discipline Tracker</h1>
+      </div>
+      <div class="actions">
+        <button class="back" id="themeBtn" type="button" title="Switch theme">Theme: Auto</button>
+        <button class="back" id="tasksBtn" type="button">Edit tasks</button>
+        <button class="back" id="secBtn" type="button">Secret key</button>
+        <button class="back" id="lockNowBtn" type="button" hidden>Lock</button>
+        <button class="back" id="downloadReportBtn" type="button">Download monthly report</button>
+        <button class="back" id="backBtn" type="button" hidden>Back to today</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <p class="eyebrow">Daily progress</p>
+        <p class="big mono" id="score">0<small>/8</small></p>
+        <div class="meter" id="meter"><span></span></div>
+        <p class="sub" id="scoreSub">6 of 8 tasks required for an achieved day.</p>
+      </div>
+      <div class="stat">
+        <p class="eyebrow">Current streak</p>
+        <p class="big mono" id="streak">0<small> days</small></p>
+        <p class="sub">Holiday and paused days protect your streak.</p>
+      </div>
+      <div class="stat">
+        <p class="eyebrow">Day status</p>
+        <div class="seg" id="seg" role="group" aria-label="Day status">
+          <button type="button" data-status="active" aria-pressed="true">Active</button>
+          <button type="button" data-status="holiday" aria-pressed="false">Holiday</button>
+          <button type="button" data-status="paused" aria-pressed="false">Paused</button>
+        </div>
+        <p class="sub" style="margin-top:8px">Holiday is a planned day off.</p>
+      </div>
+    </div>
+    <p class="sync" id="sync" role="status">Loading saved data…</p>
+    <textarea id="copyBox" class="copybox" readonly rows="8" hidden aria-label="Summary text to copy"></textarea>
+  </header>
+
+  <section class="card now-card" id="nowCard" aria-live="polite" hidden>
+    <p class="eyebrow" id="nowLabel">Right now</p>
+    <h2 id="nowTitle"></h2>
+    <p class="sub" id="nowSub"></p>
+    <ul id="nowTodo"></ul>
+    <p class="sub" id="nowBehind" hidden></p>
+  </section>
+
+  <div class="grid">
+    <section aria-label="Today's schedule">
+      <div class="blocks" id="blocks"></div>
+    </section>
+    <aside class="rail">
+      <section class="card" aria-label="This week">
+        <h2>This week</h2>
+        <div class="week" id="week"></div>
+        <ul class="totals" id="totals"></ul>
+      </section>
+      <section class="card" id="reviewCard" aria-label="Sunday review">
+        <h2>Sunday review</h2>
+        <p class="due-tag" id="dueTag" hidden>Due today</p>
+        <div class="wk" id="wk"></div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="card month-card" id="monthCard" aria-label="Monthly report summary">
+    <div class="month-head">
+      <div class="month-nav">
+        <button class="back" id="prevMonthBtn" type="button" aria-label="Previous month">&lsaquo;</button>
+        <h2 id="monthTitle">Monthly Report</h2>
+        <button class="back" id="nextMonthBtn" type="button" aria-label="Next month">&rsaquo;</button>
+      </div>
+      <div class="actions">
+        <button class="back" id="downloadMonthBtn" type="button">Download report</button>
+        <button class="back" id="copyMonthBtn" type="button">Copy monthly report</button>
+      </div>
+    </div>
+    <textarea id="copyMonthBox" class="copybox" readonly rows="8" hidden aria-label="Monthly report text to copy"></textarea>
+    <div class="month-kpis" id="monthKpis"></div>
+    <ul class="totals" id="monthTotals" style="margin-top:0"></ul>
+    <div class="cal-dow" aria-hidden="true">
+      <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend">
+      <span class="leg-item"><span class="leg-dot hit"></span>Achieved (6+/8)</span>
+      <span class="leg-item"><span class="leg-dot"></span>In progress / logged</span>
+      <span class="leg-item"><span class="leg-dot off"></span>Holiday / Paused</span>
+      <span style="margin-left:auto">Click any past or today's date to view or edit that day.</span>
+    </div>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
