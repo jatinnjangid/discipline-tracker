@@ -162,16 +162,77 @@ textarea { width: 100%; resize: vertical; min-height: 56px; }
 .leg-dot.off { background: repeating-linear-gradient(45deg, var(--line), var(--line) 3px, var(--surface-2) 3px, var(--surface-2) 6px); }
 
 /* lock screen & modal */
-.lock-screen { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-items: center; padding: 20px; }
-.lock-box { width: 100%; max-width: 390px; display: grid; gap: 14px; padding: 24px; }
-.lock-box h2 { font-size: 24px; }
+.lock-screen {
+  position: fixed; inset: 0; z-index: 100;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 50% 28%, rgba(51, 66, 200, .10), transparent 55%),
+    radial-gradient(var(--line) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+  display: grid; place-items: center; padding: 20px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .lock-screen {
+    background-image:
+      radial-gradient(circle at 50% 28%, rgba(142, 155, 255, .12), transparent 55%),
+      radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+    background-size: 100% 100%, 24px 24px;
+  }
+}
+:root[data-theme="dark"] .lock-screen {
+  background-image:
+    radial-gradient(circle at 50% 28%, rgba(142, 155, 255, .12), transparent 55%),
+    radial-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 100% 100%, 24px 24px;
+}
+.lock-box {
+  width: 100%; max-width: 430px; display: grid; gap: 16px; padding: 30px;
+  border-radius: 16px;
+  box-shadow: 0 20px 54px rgba(10, 12, 20, .18);
+}
+.lock-brand { display: flex; align-items: center; gap: 10px; }
+@keyframes lockPulse {
+  0%, 100% { transform: translateY(0); box-shadow: 0 0 0 0 rgba(142, 155, 255, .25); }
+  50% { transform: translateY(-1px); box-shadow: 0 0 0 5px rgba(142, 155, 255, 0); }
+}
+.lock-icon {
+  width: 28px; height: 28px; border-radius: 7px;
+  background: var(--surface-2); border: 1px solid var(--line);
+  color: var(--accent); display: grid; place-items: center; flex: none;
+  animation: lockPulse 3.2s ease-in-out infinite;
+}
+.lock-icon svg { width: 14px; height: 14px; }
+.lock-box h2 { font-size: 23px; line-height: 1.15; }
+.lock-box.shake { animation: shakeX .32s ease; }
+@keyframes shakeX {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.lock-box .seg {
+  margin-top: 0; background: var(--bg); padding: 4px;
+  border-radius: 9px; border: 1px solid var(--line); gap: 4px;
+}
+.lock-box .seg button { border: none; border-radius: 6px; padding: 7px 10px; background: transparent; }
+.lock-box .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); }
+.hint-pill {
+  margin: 0; font-size: 12px; color: var(--muted);
+  background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 7px; padding: 7px 10px;
+}
+.lock-foot {
+  margin: 0; text-align: center; font-size: 11px; color: var(--muted);
+  font-family: var(--font-mono); letter-spacing: .02em;
+}
 .field-row { display: grid; gap: 6px; }
 .field-row label { font-size: 12px; color: var(--muted); font-weight: 500; }
 .pw-wrap { position: relative; display: flex; align-items: center; }
-.pw-wrap input, .field-row input[type="text"], .field-row input[type="password"] { flex: 1; min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
-.pw-wrap input { padding-right: 38px; }
-.eye-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: none; border: none; padding: 4px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; }
-.eye-btn:hover { color: var(--fg); }
+.pw-wrap input, .field-row input[type="text"], .field-row input[type="password"] { flex: 1; min-width: 0; width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; }
+.pw-wrap input { padding-right: 40px; }
+.pw-wrap input::-webkit-credentials-auto-fill-button,
+.pw-wrap input::-webkit-contacts-auto-fill-button { visibility: hidden; display: none !important; pointer-events: none; }
+.eye-btn { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; padding: 4px; cursor: pointer; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; z-index: 2; }
+.eye-btn:hover { color: var(--fg); background: var(--surface-2); }
 .eye-btn svg { width: 18px; height: 18px; display: block; }
 .err-msg { color: #C62828; font-size: 13px; margin: 0; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .err-msg { color: #FF8A80; } }
@@ -192,4 +253,26 @@ textarea { width: 100%; resize: vertical; min-height: 56px; }
 .task-items-edit { display: grid; gap: 6px; }
 .task-item-row { display: flex; gap: 6px; align-items: center; }
 .task-item-row input { flex: 1; min-width: 0; }
-@media (prefers-reduced-motion: reduce) { .meter > span { transition: none; } }
+
+/* toast, reminders & insights */
+.toast {
+  position: fixed; bottom: 20px; right: 20px; z-index: 120;
+  background: var(--surface); border: 1px solid var(--accent);
+  color: var(--fg); border-radius: 10px; padding: 10px 14px;
+  font-size: 13px; font-weight: 500;
+  box-shadow: 0 10px 28px rgba(10, 12, 20, .2);
+}
+.rem-banner {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; border-color: var(--warn); background: var(--surface);
+}
+input[type="time"] {
+  background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+}
+.insights-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.insight-card { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; display: grid; gap: 4px; }
+.insight-card p { margin: 0; font-size: 13px; color: var(--fg); }
+@media (prefers-reduced-motion: reduce) {
+  .meter > span { transition: none; }
+  .lock-icon, .lock-box.shake { animation: none; }
+}

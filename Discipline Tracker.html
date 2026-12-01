@@ -6,46 +6,51 @@
   <meta name="claude:viewport-fit-sides" content="cover">
   <title>Discipline Tracker</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
 <div class="lock-screen" id="lockScreen" hidden>
   <form class="card lock-box" id="lockForm" autocomplete="off">
-    <div class="seg" role="tablist" aria-label="Authentication mode" style="margin-top:0">
-      <button type="button" id="tabSignIn" role="tab" aria-pressed="false">Sign in</button>
-      <button type="button" id="tabSignUp" role="tab" aria-pressed="true">Create login</button>
+    <div class="seg" role="tablist" aria-label="Authentication mode">
+      <button type="button" id="tabSignIn" role="tab" aria-pressed="false">Login</button>
+      <button type="button" id="tabSignUp" role="tab" aria-pressed="true">Create account</button>
     </div>
-    <p class="eyebrow" id="lockEyebrow">Discipline Tracker</p>
-    <h2 id="lockTitle">Create your login</h2>
-    <p class="sub" id="lockSub" style="margin:0;color:var(--muted);font-size:13px">Enter your secret key to open your Discipline Tracker.</p>
-    <p class="sub" id="lockHint" style="margin:0;color:var(--muted);font-size:12px" hidden></p>
+    <div class="lock-brand">
+      <span class="lock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </span>
+      <div>
+        <p class="eyebrow" id="lockEyebrow">Discipline Tracker</p>
+        <h2 id="lockTitle">Create account</h2>
+      </div>
+    </div>
+    <p class="sub" id="lockSub" style="margin:0;color:var(--muted);font-size:13px">Enter your secret key to open your workspace.</p>
     <div class="field-row" id="setupNameRow" hidden>
       <label for="setupNameInput">Your name</label>
-      <input id="setupNameInput" type="text" maxlength="40" placeholder="e.g. Jatin">
+      <input id="setupNameInput" type="text" maxlength="40" placeholder="e.g. Jatin" autocomplete="off">
     </div>
     <div class="field-row">
       <label for="unlockInput" id="unlockLabel">Secret key</label>
       <div class="pw-wrap">
-        <input id="unlockInput" type="password" placeholder="Enter your secret key" required>
+        <input id="unlockInput" type="password" placeholder="Enter your secret key" autocomplete="one-time-code" required>
         <button class="eye-btn" type="button" data-eye="unlockInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </div>
     <div class="field-row" id="setupConfirmRow" hidden>
       <label for="confirmKeyInput">Confirm secret key</label>
       <div class="pw-wrap">
-        <input id="confirmKeyInput" type="password" placeholder="Re-enter secret key">
+        <input id="confirmKeyInput" type="password" placeholder="Re-enter secret key" autocomplete="one-time-code">
         <button class="eye-btn" type="button" data-eye="confirmKeyInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
       </div>
     </div>
-    <div class="field-row" id="setupHintRow" hidden>
-      <label for="setupHintInput">Hint</label>
-      <input id="setupHintInput" type="text" maxlength="80" placeholder="e.g. Birth year + initials">
-    </div>
-    <p class="err-msg" id="lockErr" hidden></p>
+    <p class="err-msg" id="lockErr" role="alert" hidden></p>
     <div class="actions">
-      <button class="back btn-accent" id="lockSubmitBtn" type="submit" style="flex:1;padding:8px 12px">Login &amp; unlock</button>
+      <button class="back btn-accent" id="lockSubmitBtn" type="submit" style="flex:1;padding:10px 14px;border-radius:8px;font-size:14px">Login</button>
     </div>
+    <p class="lock-foot">Local browser storage · Key hashed on this device</p>
   </form>
 </div>
 
@@ -64,15 +69,11 @@
       <div class="field-row">
         <label for="newKeyInput">New secret key</label>
         <div class="pw-wrap">
-          <input id="newKeyInput" type="password" placeholder="At least 4 characters">
+          <input id="newKeyInput" type="password" placeholder="At least 4 characters" autocomplete="one-time-code">
           <button class="eye-btn" type="button" data-eye="newKeyInput" aria-label="Show secret key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></button>
         </div>
       </div>
-      <div class="field-row">
-        <label for="keyHintInput">Optional hint (shown on lock screen)</label>
-        <input id="keyHintInput" type="text" maxlength="80" placeholder="e.g. Birth year + initials">
-      </div>
-      <p class="err-msg" id="secErr" hidden></p>
+      <p class="err-msg" id="secErr" role="alert" hidden></p>
       <div class="actions">
         <button class="back btn-accent" type="submit" id="saveKeyBtn">Save secret key</button>
         <button class="back btn-danger" type="button" id="removeKeyBtn" hidden>Remove key</button>
@@ -109,21 +110,56 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="remModal" hidden>
+  <div class="card modal-card" role="dialog" aria-modal="true" aria-labelledby="remModalTitle">
+    <div class="modal-head">
+      <h2 id="remModalTitle">Smart reminders</h2>
+      <button class="back" type="button" id="closeRemModal">Close</button>
+    </div>
+    <p class="sub" style="margin:0;color:var(--muted);font-size:13px">Get a daily reminder for your evening review and unfinished tasks.</p>
+    <form id="remForm" class="wk">
+      <label class="check">
+        <input type="checkbox" id="remEnabled">
+        <span class="box"></span>
+        <span class="txt">Enable daily review reminder</span>
+      </label>
+      <div class="field-row">
+        <label for="remTime">Daily reminder time</label>
+        <input id="remTime" type="time" value="20:00">
+      </div>
+      <p class="sub" id="remPermText" style="margin:0;color:var(--muted);font-size:12px"></p>
+      <div class="actions">
+        <button class="back btn-accent" type="submit">Save reminder</button>
+        <button class="back" type="button" id="remPermBtn">Allow browser notifications</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="wrap" id="appWrap">
   <header class="top">
     <div class="title-row">
       <div>
-        <p class="eyebrow" id="dateLine">Today</p>
-        <h1>Discipline Tracker</h1>
+        <p class="eyebrow" id="dateLine">Personal workspace</p>
+        <h1 id="workspaceGreeting">Discipline Tracker</h1>
+        <p class="sub" style="margin:4px 0 0;color:var(--muted);font-size:14px">Build consistency. Track progress. Improve daily.</p>
       </div>
       <div class="actions">
         <button class="back" id="themeBtn" type="button" title="Switch theme">Theme: Auto</button>
+        <button class="back" id="remBtn" type="button">Reminders</button>
         <button class="back" id="tasksBtn" type="button">Edit tasks</button>
         <button class="back" id="secBtn" type="button">Secret key</button>
         <button class="back" id="lockNowBtn" type="button" hidden>Lock</button>
         <button class="back" id="downloadReportBtn" type="button">Download monthly report</button>
         <button class="back" id="backBtn" type="button" hidden>Back to today</button>
       </div>
+    </div>
+    <div class="card rem-banner" id="remBanner" hidden>
+      <div>
+        <p class="eyebrow" style="color:var(--warn)">Daily reminder</p>
+        <p class="sub" id="remBannerText" style="margin:2px 0 0"></p>
+      </div>
+      <button class="back" type="button" id="dismissRemBanner">Dismiss</button>
     </div>
     <div class="stats">
       <div class="stat">
@@ -192,6 +228,7 @@
     <textarea id="copyMonthBox" class="copybox" readonly rows="8" hidden aria-label="Monthly report text to copy"></textarea>
     <div class="month-kpis" id="monthKpis"></div>
     <ul class="totals" id="monthTotals" style="margin-top:0"></ul>
+    <div class="insights-box" id="monthInsights"></div>
     <div class="cal-dow" aria-hidden="true">
       <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
     </div>
@@ -205,6 +242,6 @@
   </section>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

@@ -125,6 +125,18 @@
 
   /* ---------- paint ---------- */
   function curDay() { return days[viewKey] || emptyDay(); }
+  var toastTimer = null;
+  function showToast(msg) {
+    var t = $('toast'); if (!t) return;
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function timeGreeting() {
+    var hr = new Date().getHours();
+    return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+  }
   function paintDay() {
     var d = curDay(), ae = document.activeElement;
     document.querySelectorAll('[data-item]').forEach(function (el) { el.checked = !!d.done[el.dataset.item]; });
@@ -138,17 +150,21 @@
     });
     document.querySelectorAll('#seg button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.status === d.status)); });
     var dt = new Date(viewKey + 'T00:00:00');
-    $('dateLine').textContent = dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('dateLine').textContent = 'Personal workspace · ' + dt.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    var sec = getSec(), rawName = (sec && sec.name) ? sec.name.trim() : '';
+    var niceName = rawName ? rawName.charAt(0).toUpperCase() + rawName.slice(1) : '';
+    $('workspaceGreeting').textContent = niceName ? timeGreeting() + ', ' + niceName + '.' : timeGreeting() + '.';
     $('backBtn').hidden = viewKey === realToday();
   }
   function paintStats() {
-    var d = curDay(), sc = score(d);
-    $('score').innerHTML = sc + '<small>/' + ITEMS.length + '</small>';
-    var m = $('meter'); m.firstElementChild.style.width = (sc / ITEMS.length * 100) + '%';
+    var d = curDay(), sc = score(d), total = ITEMS.length || 1;
+    var pct = Math.round((sc / total) * 100);
+    $('score').innerHTML = pct + '<small>%</small>';
+    var m = $('meter'); m.firstElementChild.style.width = (sc / total * 100) + '%';
     m.classList.toggle('hit', sc >= THRESH);
-    $('scoreSub').textContent = sc >= THRESH
-      ? 'Achieved! This day counts toward your streak.'
-      : (THRESH - sc) + ' more task' + (THRESH - sc === 1 ? '' : 's') + ' needed (' + THRESH + '/' + ITEMS.length + ' required).';
+    $('scoreSub').textContent = sc + '/' + ITEMS.length + ' tasks completed · ' + (sc >= THRESH
+      ? 'Day achieved!'
+      : (THRESH - sc) + ' more needed (' + THRESH + '/' + ITEMS.length + ')');
     BLOCKS.forEach(function (b) {
       var chip = document.querySelector('[data-chip="' + b.id + '"]'); if (!chip) return;
       var n = b.items.filter(function (i) { return d.done[i[0]]; }).length;
@@ -268,6 +284,41 @@
         h('span', { class: 'cal-sc', text: sub }));
       grid.append(btn);
     }
+    paintMonthInsights(y, m, stData);
+  }
+  function paintMonthInsights(y, m, stData) {
+    var box = $('monthInsights'); if (!box) return;
+    box.textContent = '';
+    var rt = realToday(), missCounts = {};
+    BLOCKS.forEach(function (b) {
+      (b.items || []).forEach(function (it) { missCounts[it[0]] = { label: it[1], count: 0 }; });
+    });
+    for (var day = 1; day <= stData.daysInMonth; day++) {
+      var k = keyOf(new Date(y, m, day));
+      if (k > rt) break;
+      var dd = days[k];
+      if (!dd || dd.status !== 'active') continue;
+      Object.keys(missCounts).forEach(function (itemKey) {
+        if (!dd.done || !dd.done[itemKey]) missCounts[itemKey].count++;
+      });
+    }
+    var missedSorted = Object.keys(missCounts).map(function (k) { return missCounts[k]; })
+      .filter(function (x) { return x.count > 0; })
+      .sort(function (a, b) { return b.count - a.count; });
+    var missedText = missedSorted.length
+      ? missedSorted.slice(0, 2).map(function (x) { return x.label + ' (' + x.count + '×)'; }).join(', ')
+      : 'No missed activities recorded this month.';
+    var tipText = stData.activeElapsed === 0
+      ? 'Start logging today to generate personalized consistency insights.'
+      : stData.rate >= 80
+        ? 'Strong ' + stData.rate + '% consistency! Keep protecting your evening review habit.'
+        : missedSorted.length
+          ? 'Focus on "' + missedSorted[0].label + '" first — completing it earlier raises your monthly rate.'
+          : 'Aim for ' + THRESH + '/' + ITEMS.length + ' daily tasks to lock in your streak.';
+    box.append(
+      h('div', { class: 'insight-card' }, h('p', { class: 'eyebrow', text: 'Most missed activities' }), h('p', { text: missedText })),
+      h('div', { class: 'insight-card' }, h('p', { class: 'eyebrow', text: 'Improvement suggestion' }), h('p', { text: tipText }))
+    );
   }
   function monthSummaryText() {
     var y = viewMonth.y, m = viewMonth.m, first = new Date(y, m, 1);
@@ -486,37 +537,29 @@
     $('unlockInput').value = '';
     $('confirmKeyInput').value = '';
     if (lockMode === 'login') {
-      $('lockEyebrow').textContent = hasKey ? 'Protected tracker' : 'Sign in';
-      $('lockTitle').textContent = (hasKey && sec.name) ? 'Welcome back, ' + sec.name : 'Sign in';
+      $('lockEyebrow').textContent = hasKey ? 'Personal workspace' : 'Login';
+      var displayName = (hasKey && sec.name) ? sec.name.charAt(0).toUpperCase() + sec.name.slice(1) : '';
+      $('lockTitle').textContent = displayName ? 'Welcome back, ' + displayName : 'Login';
       $('lockSub').textContent = hasKey
         ? 'Enter your secret key to open your Discipline Tracker.'
-        : 'No secret key is saved in this browser yet. Switch to Create login to set one up.';
+        : 'No account is saved in this browser yet. Switch to Create account to set one up.';
       $('unlockLabel').textContent = 'Secret key';
       $('unlockInput').placeholder = 'Enter your secret key';
-      $('lockSubmitBtn').textContent = 'Sign in & unlock';
+      $('lockSubmitBtn').textContent = 'Login';
       $('setupNameRow').hidden = true;
       $('setupConfirmRow').hidden = true;
-      $('setupHintRow').hidden = true;
-      if (hasKey && sec.hint) {
-        $('lockHint').textContent = 'Hint: ' + sec.hint;
-        $('lockHint').hidden = false;
-      } else {
-        $('lockHint').hidden = true;
-      }
       setTimeout(function () { $('unlockInput').focus(); }, 30);
     } else {
       $('lockEyebrow').textContent = hasKey ? 'New secret key' : 'First-time setup';
-      $('lockTitle').textContent = 'Create your login';
+      $('lockTitle').textContent = 'Create account';
       $('lockSub').textContent = hasKey
-        ? 'A secret key already exists in this browser. Use Sign in to open it, or create a new key below.'
-        : 'Set a secret key to protect your Discipline Tracker.';
+        ? 'An account already exists in this browser. Switch to Login to open it.'
+        : 'Set your name and secret key to protect your local workspace.';
       $('unlockLabel').textContent = 'Create secret key';
       $('unlockInput').placeholder = 'At least 4 characters';
-      $('lockSubmitBtn').textContent = 'Create key & open tracker';
+      $('lockSubmitBtn').textContent = 'Create account & open';
       $('setupNameRow').hidden = false;
       $('setupConfirmRow').hidden = false;
-      $('setupHintRow').hidden = false;
-      $('lockHint').hidden = true;
       setTimeout(function () { $('setupNameInput').focus(); }, 30);
     }
   }
@@ -526,11 +569,13 @@
     $('lockScreen').hidden = false;
     renderLockMode(hasKey ? 'login' : 'setup');
   }
-  function unlockApp() {
+  function unlockApp(msg) {
     try { sessionStorage.setItem(SEC_SESS, '1'); } catch (e) {}
     $('lockScreen').hidden = true;
     $('appWrap').hidden = false;
     updateLockUi();
+    paintDay();
+    if (msg) showToast(msg);
   }
   function checkInitialLock() {
     updateLockUi();
@@ -547,11 +592,56 @@
     $('removeKeyBtn').hidden = !hasKey;
     $('curKeyInput').value = '';
     $('newKeyInput').value = '';
-    $('keyHintInput').value = (sec && sec.hint) || '';
     $('secErr').hidden = true;
     $('backupMsg').hidden = true;
     $('secModal').hidden = false;
     setTimeout(function () { (hasKey ? $('curKeyInput') : $('newKeyInput')).focus(); }, 30);
+  }
+
+  /* ---------- smart reminders ---------- */
+  var REM_LS = 'disciplineTracker.reminders.v1';
+  var remDismissedDate = '';
+  function getRem() {
+    try {
+      var r = JSON.parse(localStorage.getItem(REM_LS) || 'null');
+      if (r && typeof r === 'object') return { enabled: !!r.enabled, time: r.time || '20:00', lastNotified: r.lastNotified || '' };
+    } catch (e) {}
+    return { enabled: true, time: '20:00', lastNotified: '' };
+  }
+  function setRem(r) {
+    try { localStorage.setItem(REM_LS, JSON.stringify(r)); } catch (e) {}
+  }
+  function openRemModal() {
+    var r = getRem();
+    $('remEnabled').checked = r.enabled;
+    $('remTime').value = r.time || '20:00';
+    var perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    $('remPermText').textContent = perm === 'granted'
+      ? 'Browser notifications are allowed.'
+      : perm === 'denied'
+        ? 'Browser notifications are blocked in browser settings; in-app reminders will still appear.'
+        : perm === 'unsupported'
+          ? 'Browser notifications are not supported here; in-app reminders will still appear.'
+          : 'Click "Allow browser notifications" for desktop alerts, or use in-app reminders.';
+    $('remPermBtn').hidden = (perm === 'granted' || perm === 'unsupported');
+    $('remModal').hidden = false;
+  }
+  function checkReminder() {
+    var r = getRem(), rt = realToday();
+    if (!r.enabled || remDismissedDate === rt) { $('remBanner').hidden = true; return; }
+    var parts = (r.time || '20:00').split(':'), rh = parseInt(parts[0], 10) || 20, rm = parseInt(parts[1], 10) || 0;
+    var now = new Date(), curM = now.getHours() * 60 + now.getMinutes(), targetM = rh * 60 + rm;
+    var dd = days[rt], sc = score(dd), st = dd ? dd.status : 'active';
+    if (st !== 'active' || sc >= ITEMS.length || curM < targetM) { $('remBanner').hidden = true; return; }
+    $('remBannerText').textContent = 'It is past ' + r.time + ' — ' + (ITEMS.length - sc) + ' task' + (ITEMS.length - sc === 1 ? '' : 's') + ' left today. Complete your daily review!';
+    $('remBanner').hidden = false;
+    if (r.lastNotified !== rt && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('Discipline Tracker', { body: $('remBannerText').textContent });
+        r.lastNotified = rt;
+        setRem(r);
+      } catch (e) {}
+    }
   }
 
   /* ---------- task & schedule editor ---------- */
@@ -678,6 +768,14 @@
       paint();
       $('tasksModal').hidden = true;
     }
+    else if (b.id === 'remBtn') openRemModal();
+    else if (b.id === 'closeRemModal') $('remModal').hidden = true;
+    else if (b.id === 'dismissRemBanner') { remDismissedDate = realToday(); $('remBanner').hidden = true; }
+    else if (b.id === 'remPermBtn') {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(function () { openRemModal(); });
+      }
+    }
     else if (b.id === 'secBtn') openSecModal();
     else if (b.id === 'closeSecModal') $('secModal').hidden = true;
     else if (b.id === 'lockNowBtn') {
@@ -721,42 +819,43 @@
   });
   $('lockForm').addEventListener('submit', async function (e) {
     e.preventDefault();
-    var sec = getSec(), err = $('lockErr');
+    var sec = getSec(), err = $('lockErr'), box = $('lockForm');
     err.hidden = true;
+    box.classList.remove('shake');
+    function failLock(msg, focusEl) {
+      err.textContent = msg;
+      err.hidden = false;
+      void box.offsetWidth;
+      box.classList.add('shake');
+      if (focusEl) focusEl.focus();
+    }
     if (lockMode === 'setup') {
       if (sec && sec.hash) {
-        err.textContent = 'A secret key is already set in this browser. Switch to Sign in to unlock.';
-        err.hidden = false;
+        failLock('An account already exists in this browser. Switch to Login to unlock.');
         return;
       }
       var k1 = $('unlockInput').value, k2 = $('confirmKeyInput').value;
       if (!k1 || k1.length < 4) {
-        err.textContent = 'Secret key must be at least 4 characters.';
-        err.hidden = false;
-        $('unlockInput').focus();
+        failLock('Secret key must be at least 4 characters.', $('unlockInput'));
         return;
       }
       if (k1 !== k2) {
-        err.textContent = 'Secret keys do not match.';
-        err.hidden = false;
-        $('confirmKeyInput').focus();
+        failLock('Secret keys do not match.', $('confirmKeyInput'));
         return;
       }
       var nh = await hashKey(k1);
-      setSec({ hash: nh, name: $('setupNameInput').value.trim(), hint: $('setupHintInput').value.trim() });
-      unlockApp();
+      setSec({ hash: nh, name: $('setupNameInput').value.trim() });
+      unlockApp('Account created! Welcome to your workspace.');
       return;
     }
     if (!sec || !sec.hash) {
-      err.textContent = 'No secret key is set in this browser yet. Switch to Create login first.';
-      err.hidden = false;
+      failLock('No account found in this browser yet. Switch to Create account first.');
       return;
     }
     var hVal = await hashKey($('unlockInput').value);
-    if (hVal === sec.hash) unlockApp();
+    if (hVal === sec.hash) unlockApp('Signed in successfully.');
     else {
-      err.textContent = 'Incorrect secret key. Please try again.';
-      err.hidden = false;
+      failLock('Incorrect secret key. Please try again.', $('unlockInput'));
       $('unlockInput').select();
     }
   });
@@ -764,10 +863,24 @@
     if (e.key === 'Escape') {
       if (!$('secModal').hidden) $('secModal').hidden = true;
       if (!$('tasksModal').hidden) $('tasksModal').hidden = true;
+      if (!$('remModal').hidden) $('remModal').hidden = true;
     }
   });
   $('tasksModal').addEventListener('click', function (e) {
     if (e.target === $('tasksModal')) $('tasksModal').hidden = true;
+  });
+  $('remModal').addEventListener('click', function (e) {
+    if (e.target === $('remModal')) $('remModal').hidden = true;
+  });
+  $('remForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var r = getRem();
+    r.enabled = $('remEnabled').checked;
+    r.time = $('remTime').value || '20:00';
+    setRem(r);
+    $('remModal').hidden = true;
+    checkReminder();
+    showToast('Reminder settings saved.');
   });
   $('secForm').addEventListener('submit', async function (e) {
     e.preventDefault();
@@ -780,10 +893,11 @@
     var nk = $('newKeyInput').value;
     if (!nk || nk.length < 4) { err.textContent = 'Secret key must be at least 4 characters.'; err.hidden = false; return; }
     var nh = await hashKey(nk);
-    setSec({ hash: nh, name: (sec && sec.name) || '', hint: $('keyHintInput').value.trim() });
+    setSec({ hash: nh, name: (sec && sec.name) || '' });
     try { sessionStorage.setItem(SEC_SESS, '1'); } catch (err2) {}
     updateLockUi();
     $('secModal').hidden = true;
+    showToast('Secret key updated.');
   });
   $('importFile').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
@@ -846,5 +960,11 @@
     base.collection('weeks').onSnapshot(function (snap) { weeks = merged('weeks', snap); paintWeek(); }, fail);
   }
 
-  initTheme(); checkInitialLock(); build(); paint(); connect();
+  try {
+    initTheme(); checkInitialLock(); build(); paint(); connect(); checkReminder();
+    setInterval(checkReminder, 60000);
+  } catch (err) {
+    console.error(err);
+    setSync('Startup error: ' + (err && err.message ? err.message : err));
+  }
 })();
