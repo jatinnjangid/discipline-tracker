@@ -135,7 +135,10 @@
   }
   function timeGreeting() {
     var hr = new Date().getHours();
-    return hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    if (hr >= 5 && hr < 12) return 'Good morning';
+    if (hr >= 12 && hr < 17) return 'Good afternoon';
+    if (hr >= 17 && hr < 21) return 'Good evening';
+    return 'Good night';
   }
   function paintDay() {
     var d = curDay(), ae = document.activeElement;
@@ -954,7 +957,7 @@
         uid = user ? await user.id() : null;
       }
     } catch (e) { ns = null; }
-    if (!ns || !uid) { clearTimeout(loadTimer); useLocal('Account storage is not available here.'); return; }
+    if (!ns || !uid) { clearTimeout(loadTimer); useLocal('Local workspace active.'); return; }
     db = ns; base = db.doc('data/users/' + uid + '/tracker');
     base.collection('days').onSnapshot(function (snap) { days = merged('days', snap); ready(snap); paint(); }, fail);
     base.collection('weeks').onSnapshot(function (snap) { weeks = merged('weeks', snap); paintWeek(); }, fail);
