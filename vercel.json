@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/Discipline%20Tracker.html",
+      "destination": "/",
+      "permanent": false
+    }
+  ]
+}

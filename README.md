@@ -10,8 +10,3 @@ A clean, privacy-first daily discipline and habit tracker built with vanilla HTM
 - **Monthly Report Summary**: Interactive monthly calendar, consistency stats, and one-click `.txt` monthly report download.
 - **Theme & Backup**: Auto/Light/Dark theme toggle and JSON export/import backup.
 
-## Run Locally
-```bash
-python3 -m http.server 8765
-```
-Open `http://localhost:8765/Discipline%20Tracker.html` in your browser.
